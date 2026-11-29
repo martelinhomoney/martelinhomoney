@@ -1129,7 +1129,6 @@ $stage.addEventListener('click', e => {
   }
  const buy = e.target.closest('#buy');
   if(buy){
-    track('InitiateCheckout', { content_name: 'Martelinho Money VSL' });
     const targetUrl = buy.dataset.checkoutUrl || CONFIG.checkoutUrl;
     if(!targetUrl){
       toast('Defina o link de checkout em CONFIG.checkoutUrl.');
