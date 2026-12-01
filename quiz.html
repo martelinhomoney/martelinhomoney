@@ -1390,7 +1390,19 @@ $back.addEventListener('click', () => {
   }, true);
 })();
 
-render();
+(() => {
+  try{
+    const saved = JSON.parse(localStorage.getItem('mm_vsl_progress_qbq3iujt5l') || 'null');
+    if(saved && saved.status !== 'ended' && typeof saved.time === 'number' && saved.time >= 5){
+      const vslIdx = screens.findIndex(s => s.id === 'vsl');
+      if(vslIdx >= 0){
+        idx = vslIdx;
+        completePainelLucroQuiz();
+      }
+    }
+  }catch(e){}
+  render();
+})();
 </script>
 
 </body></html>
