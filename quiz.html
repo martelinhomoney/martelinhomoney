@@ -394,6 +394,16 @@ h1.hm, h2.hm, h1:has(mark){line-height:1.28 !important}
 .player .ph p{margin:0; font-size:15px; opacity:.85}
 .vsl-cta-wrap{width:100%; max-width:420px; margin:14px auto 0}
 .vsl-cta-wrap .cta{margin-top:0}
+.resume-banner{position:absolute; inset:0; z-index:15; display:grid; place-items:center; padding:20px; background:rgba(14,18,21,.88); backdrop-filter:blur(4px)}
+.resume-banner[hidden]{display:none}
+.resume-card{width:100%; max-width:320px; padding:20px 18px; border-radius:14px; background:var(--surface); border:1px solid var(--gold); text-align:center; box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.resume-card .kicker{margin-bottom:6px}
+.resume-card h2{margin:0 0 8px; font-family:var(--display); font-weight:800; font-size:28px; text-transform:uppercase; line-height:1.05}
+.resume-card p{margin:0 0 16px; color:var(--muted); font-size:15px}
+.resume-actions{display:grid; gap:10px}
+.resume-btn{width:100%; min-height:48px; padding:10px 14px; border:0; border-radius:10px; font-family:var(--display); font-weight:800; font-size:20px; letter-spacing:.04em; text-transform:uppercase; cursor:pointer}
+.resume-btn.primary{background:var(--gold); color:var(--on-gold); box-shadow:0 3px 0 var(--gold-press)}
+.resume-btn.ghost{background:var(--trk); color:var(--ink); border:1px solid var(--line)}
 
 .legal{max-width:480px; margin:0 auto; padding-block:6px 28px; font-size:12px; line-height:1.4; color:var(--muted); text-align:center; opacity:.8}
 .toast{position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); max-width:min(440px, calc(100% - 32px)); background:var(--ink); color:var(--bg); padding:12px 16px; border-radius:10px; font-size:15px; font-weight:600; z-index:20}
@@ -816,7 +826,20 @@ const screens = [
       '</div></div>' +
       '<div style="text-align:center"><span class="tag">' + ICON.play + ' Aula gratuita</span></div>' +
       '<h1 class="t" tabindex="-1" style="text-align:center">Dá o play e assista até o final.</h1>' +
-      '<div class="player" id="player"><div class="ph"><span class="playbtn">' + ICON.play + '</span><p>O vídeo da VSL entra aqui</p></div></div>' +
+      '<div class="player" id="player">' +
+        '<div class="ph"><span class="playbtn">' + ICON.play + '</span><p>O vídeo da VSL entra aqui</p></div>' +
+        '<div class="resume-banner" id="vsl-resume" hidden>' +
+          '<div class="resume-card" role="dialog" aria-modal="true" aria-labelledby="resume-title">' +
+            '<div class="kicker">Aula pausada</div>' +
+            '<h2 id="resume-title">Continuar de onde parei?</h2>' +
+            '<p id="resume-desc">Você parou em 0:00. Quer continuar de onde parou?</p>' +
+            '<div class="resume-actions">' +
+              '<button type="button" class="resume-btn primary" id="resume-yes">Continuar de onde parei</button>' +
+              '<button type="button" class="resume-btn ghost" id="resume-restart">Começar do início</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
       '<div class="vsl-cta-wrap"><button type="button" class="cta vsl-cta-hidden" id="buy" data-checkout-url="' + CONFIG.checkoutUrl + '" data-pl-cta data-pl-label="Oferta da aula gratuita" data-pl-vsl-cta hidden>' + CONFIG.ctaLabel + ' ' + ICON.arrow + '</button></div></section>' }
 ];
 
@@ -867,63 +890,111 @@ function mountEmbed(el, html){
   });
 }
 
+const VSL_PROGRESS_KEY = 'mm_vsl_progress_qbq3iujt5l';
+function formatVslTime(sec){
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function readVslProgress(){
+  try{
+    const d = JSON.parse(localStorage.getItem(VSL_PROGRESS_KEY) || 'null');
+    return d && typeof d.time === 'number' ? d : null;
+  }catch(e){ return null; }
+}
+function saveVslProgress(time, duration, status){
+  const t = Number(time);
+  if(!Number.isFinite(t) || t < 0) return;
+  try{
+    localStorage.setItem(VSL_PROGRESS_KEY, JSON.stringify({
+      time: t,
+      duration: Number.isFinite(Number(duration)) ? Number(duration) : 0,
+      status: status || 'playing'
+    }));
+  }catch(e){}
+}
+function clearVslProgress(){
+  try{ localStorage.removeItem(VSL_PROGRESS_KEY); }catch(e){}
+}
+
 function watchVslPlayer(host, button){
   const cleanups = [];
   const boundPlayers = new WeakSet();
+  const resumeBox = host.querySelector('#vsl-resume');
+  const resumeDesc = host.querySelector('#resume-desc');
+  const resumeYes = host.querySelector('#resume-yes');
+  const resumeRestart = host.querySelector('#resume-restart');
+  let activePlayer = null;
+  let promptShownForSession = false;
 
   const setVisible = visible => {
     button.hidden = !visible;
     button.classList.toggle('vsl-cta-hidden', !visible);
     button.classList.toggle('glow', visible);
   };
-
   setVisible(false);
+
+  const hideResume = () => { if(resumeBox) resumeBox.hidden = true; };
+  const showResume = (sec, msg) => {
+    if(!resumeBox || promptShownForSession || !Number.isFinite(sec) || sec < 5) return;
+    promptShownForSession = true;
+    if(resumeDesc) resumeDesc.textContent = msg || ('Você parou em ' + formatVslTime(sec) + '. Quer continuar de onde parou?');
+    resumeBox.hidden = false;
+  };
 
   const bindWistiaPlayer = player => {
     if(boundPlayers.has(player)) return;
     boundPlayers.add(player);
-
+    activePlayer = player;
     let lastProgressSentAt = -1;
 
     const getMetrics = () => {
       const currentTime = Number(player.currentTime);
       const duration = Number(player.duration);
-      const valid = Number.isFinite(currentTime) && Number.isFinite(duration) && duration > 0;
-      return { currentTime, duration, valid };
+      return { currentTime, duration, valid: Number.isFinite(currentTime) && Number.isFinite(duration) && duration > 0 };
     };
-
-    const checkCta = metrics => {
-      if(metrics.valid && metrics.currentTime >= CONFIG.ctaTimeSeconds){
-        setVisible(true);
-      }
-    };
+    const checkCta = m => { if(m.valid && m.currentTime >= CONFIG.ctaTimeSeconds) setVisible(true); };
 
     const sendVideo = (state, { force = false } = {}) => {
-      const metrics = getMetrics();
-      checkCta(metrics);
-      if(!metrics.valid) return;
-
-      const shouldSend =
-        force ||
-        lastProgressSentAt < 0 ||
-        Math.abs(metrics.currentTime - lastProgressSentAt) >= 5;
-
-      if(!shouldSend) return;
-      lastProgressSentAt = metrics.currentTime;
-
-      withPainelLucro(api => api.video('vsl-principal', metrics.currentTime, metrics.duration, state));
+      const m = getMetrics();
+      checkCta(m);
+      if(!m.valid) return;
+      if(m.currentTime > 0) saveVslProgress(m.currentTime, m.duration, state);
+      if(!force && lastProgressSentAt >= 0 && Math.abs(m.currentTime - lastProgressSentAt) < 5) return;
+      lastProgressSentAt = m.currentTime;
+      withPainelLucro(api => api.video('vsl-principal', m.currentTime, m.duration, state));
     };
 
-    const onPlay = () => sendVideo('play', { force: true });
-    const onPause = () => sendVideo('pause', { force: true });
-    const onEnded = () => sendVideo('ended', { force: true });
+    const onPlay = () => { hideResume(); sendVideo('play', { force: true }); };
+    const onPause = () => {
+      const m = getMetrics();
+      sendVideo('pause', { force: true });
+      const t = Number.isFinite(m.currentTime) ? m.currentTime : Number(player.currentTime);
+      if(Number.isFinite(t) && t >= 5){
+        promptShownForSession = false;
+        showResume(t, 'Você pausou em ' + formatVslTime(t) + '. Quer continuar de onde parou?');
+      }
+    };
+    const onEnded = () => { clearVslProgress(); sendVideo('ended', { force: true }); };
     const onTimeUpdate = () => sendVideo('playing');
+    const onLoaded = () => {
+      const m = getMetrics();
+      checkCta(m);
+      const saved = readVslProgress();
+      if(saved && saved.time >= 5 && saved.status !== 'ended'){
+        try{ player.currentTime = saved.time; }catch(e){}
+        checkCta({ currentTime: saved.time, duration: m.valid ? m.duration : (saved.duration || 1), valid: true });
+        showResume(saved.time, 'Você parou em ' + formatVslTime(saved.time) + '. Quer continuar de onde parou?');
+      }
+    };
 
     player.addEventListener('play', onPlay);
     player.addEventListener('pause', onPause);
     player.addEventListener('ended', onEnded);
     player.addEventListener('time-update', onTimeUpdate);
     player.addEventListener('timeupdate', onTimeUpdate);
+    player.addEventListener('loaded-metadata', onLoaded);
+    player.addEventListener('loadedmetadata', onLoaded);
+    if(Number(player.duration) > 0) onLoaded();
 
     cleanups.push(() => {
       player.removeEventListener('play', onPlay);
@@ -931,8 +1002,59 @@ function watchVslPlayer(host, button){
       player.removeEventListener('ended', onEnded);
       player.removeEventListener('time-update', onTimeUpdate);
       player.removeEventListener('timeupdate', onTimeUpdate);
+      player.removeEventListener('loaded-metadata', onLoaded);
+      player.removeEventListener('loadedmetadata', onLoaded);
     });
   };
+
+  if(resumeYes){
+    const onYes = () => {
+      const saved = readVslProgress();
+      const t = saved && Number.isFinite(saved.time) ? saved.time : Number(activePlayer && activePlayer.currentTime);
+      promptShownForSession = true;
+      hideResume();
+      if(activePlayer){
+        if(Number.isFinite(t) && t > 0){ try{ activePlayer.currentTime = t; }catch(e){} }
+        checkCta({ currentTime: t, duration: Number(activePlayer.duration) || 1, valid: Number.isFinite(t) });
+        try{ const p = activePlayer.play && activePlayer.play(); if(p && p.catch) p.catch(() => {}); }catch(e){}
+      }
+    };
+    resumeYes.addEventListener('click', onYes);
+    cleanups.push(() => resumeYes.removeEventListener('click', onYes));
+  }
+
+  if(resumeRestart){
+    const onRestart = () => {
+      clearVslProgress();
+      promptShownForSession = true;
+      setVisible(false);
+      hideResume();
+      if(activePlayer){
+        try{ activePlayer.currentTime = 0; }catch(e){}
+        try{ const p = activePlayer.play && activePlayer.play(); if(p && p.catch) p.catch(() => {}); }catch(e){}
+      }
+    };
+    resumeRestart.addEventListener('click', onRestart);
+    cleanups.push(() => resumeRestart.removeEventListener('click', onRestart));
+  }
+
+  const onVisibilityChange = () => {
+    if(!activePlayer) return;
+    const t = Number(activePlayer.currentTime);
+    const d = Number(activePlayer.duration);
+    if(document.hidden){
+      if(Number.isFinite(t) && t > 0) saveVslProgress(t, d, 'pause');
+    }else{
+      const saved = readVslProgress();
+      const sec = (saved && saved.time >= 5) ? saved.time : t;
+      if(Number.isFinite(sec) && sec >= 5){
+        promptShownForSession = false;
+        showResume(sec, 'Você saiu em ' + formatVslTime(sec) + '. Quer continuar de onde parou?');
+      }
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  cleanups.push(() => document.removeEventListener('visibilitychange', onVisibilityChange));
 
   const bindPlayers = () => host.querySelectorAll('wistia-player').forEach(bindWistiaPlayer);
   const observer = new MutationObserver(bindPlayers);
