@@ -946,35 +946,79 @@ function watchVslPlayer(host, button){
     boundPlayers.add(player);
     activePlayer = player;
     let lastProgressSentAt = -1;
+    let lastTickTime = null;
+    let watchedSeconds = 0;
+
+    let pollTimer = null;
+    const stopPoll = () => { if(pollTimer){ clearInterval(pollTimer); pollTimer = null; } };
+    const startPoll = () => {
+      stopPoll();
+      pollTimer = setInterval(() => {
+        if(document.hidden || player.paused || player.ended) return;
+        sendVideo('playing');
+      }, 1000);
+    };
 
     const getMetrics = () => {
-      const currentTime = Number(player.currentTime);
-      const duration = Number(player.duration);
-      return { currentTime, duration, valid: Number.isFinite(currentTime) && Number.isFinite(duration) && duration > 0 };
+      const rawT = Number(player.currentTime);
+      const rawD = Number(player.duration);
+      const saved = readVslProgress();
+      const currentTime = Number.isFinite(rawT) && rawT >= 0 ? rawT : 0;
+      const duration = Number.isFinite(rawD) && rawD > 0 ? rawD : (saved && saved.duration > 0 ? saved.duration : 0);
+      if(!player.paused && !player.ended && lastTickTime !== null){
+        const delta = currentTime - lastTickTime;
+        if(delta > 0 && delta <= 5) watchedSeconds += delta;
+      }
+      lastTickTime = currentTime;
+      return { currentTime, duration, hasDuration: duration > 0, watchedSeconds: Math.round(watchedSeconds) };
     };
-    const checkCta = m => { if(m.valid && m.currentTime >= CONFIG.ctaTimeSeconds) setVisible(true); };
+    const checkCta = m => { if(m.currentTime >= CONFIG.ctaTimeSeconds || m.watchedSeconds >= CONFIG.ctaTimeSeconds) setVisible(true); };
 
     const sendVideo = (state, { force = false } = {}) => {
       const m = getMetrics();
       checkCta(m);
-      if(!m.valid) return;
       if(m.currentTime > 0) saveVslProgress(m.currentTime, m.duration, state);
-      if(!force && lastProgressSentAt >= 0 && Math.abs(m.currentTime - lastProgressSentAt) < 5) return;
-      lastProgressSentAt = m.currentTime;
-      withPainelLucro(api => api.video('vsl-principal', m.currentTime, m.duration, state));
+      const secNow = Math.floor(m.currentTime);
+      
+      // Garante que o envio de play/pause/ended seja sempre forçado para o painel
+      if (state !== 'playing') force = true; 
+      
+      if(!force && lastProgressSentAt >= 0 && Math.abs(secNow - lastProgressSentAt) < 1) return;
+      lastProgressSentAt = secNow;
+      
+      // Avisa o tracker que o vídeo avançou (mesmo no modo economia, isso salva no cache interno)
+      withPainelLucro(api => {
+        if (typeof api.video === 'function') {
+          api.video('vsl-principal', m.currentTime, m.duration, state);
+        }
+      });
     };
 
-    const onPlay = () => { hideResume(); sendVideo('play', { force: true }); };
+    const onPlay = () => {
+      lastTickTime = Number(player.currentTime) || 0;
+      hideResume();
+      startPoll();
+      sendVideo('play', { force: true });
+    };
     const onPause = () => {
+      stopPoll();
       const m = getMetrics();
+      lastTickTime = null;
       sendVideo('pause', { force: true });
-      const t = Number.isFinite(m.currentTime) ? m.currentTime : Number(player.currentTime);
+      const t = m.currentTime;
       if(Number.isFinite(t) && t >= 5){
         promptShownForSession = false;
         showResume(t, 'Você pausou em ' + formatVslTime(t) + '. Quer continuar de onde parou?');
       }
     };
-    const onEnded = () => { clearVslProgress(); sendVideo('ended', { force: true }); };
+    const onEnded = () => {
+      stopPoll();
+      const m = getMetrics();
+      lastTickTime = null;
+      clearVslProgress();
+      sendVideo('ended', { force: true });
+      checkCta(m);
+    };
     const onTimeUpdate = () => sendVideo('playing');
     const onLoaded = () => {
       const m = getMetrics();
@@ -982,7 +1026,8 @@ function watchVslPlayer(host, button){
       const saved = readVslProgress();
       if(saved && saved.time >= 5 && saved.status !== 'ended'){
         try{ player.currentTime = saved.time; }catch(e){}
-        checkCta({ currentTime: saved.time, duration: m.valid ? m.duration : (saved.duration || 1), valid: true });
+        lastTickTime = saved.time;
+        checkCta({ currentTime: saved.time, duration: m.hasDuration ? m.duration : (saved.duration || 1), watchedSeconds: m.watchedSeconds });
         showResume(saved.time, 'Você parou em ' + formatVslTime(saved.time) + '. Quer continuar de onde parou?');
       }
     };
@@ -997,6 +1042,7 @@ function watchVslPlayer(host, button){
     if(Number(player.duration) > 0) onLoaded();
 
     cleanups.push(() => {
+      stopPoll();
       player.removeEventListener('play', onPlay);
       player.removeEventListener('pause', onPause);
       player.removeEventListener('ended', onEnded);
@@ -1005,6 +1051,7 @@ function watchVslPlayer(host, button){
       player.removeEventListener('loaded-metadata', onLoaded);
       player.removeEventListener('loadedmetadata', onLoaded);
     });
+
   };
 
   if(resumeYes){
@@ -1270,6 +1317,13 @@ $stage.addEventListener('click', e => {
     if(!targetUrl){
       toast('Defina o link de checkout em CONFIG.checkoutUrl.');
     }else{
+      // Avisa o PainelLucro que o checkout foi clicado antes de redirecionar
+      withPainelLucro(api => {
+        if (typeof api.checkout === 'function') {
+           api.checkout(targetUrl);
+        }
+      });
+      
       const checkoutUrl = new URL(targetUrl, window.location.href);
       const pageParams = new URLSearchParams(window.location.search);
       pageParams.forEach((value, key) => {
@@ -1277,7 +1331,11 @@ $stage.addEventListener('click', e => {
           checkoutUrl.searchParams.set(key, value);
         }
       });
-      window.location.assign(checkoutUrl.toString());
+      
+      // Pequeno delay para garantir que o evento de checkout seja enviado antes de sair da página
+      setTimeout(() => {
+        window.location.assign(checkoutUrl.toString());
+      }, 300);
     }
     return;
   }
