@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Espere! NÃO FECHE — Martelinho Money</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #180d06;
+      --bg-box: #22140a;
+      --border-box: #3d2716;
+      --accent-gold: #e6be86;
+      --accent-gold-light: #f2d5ab;
+      --text-main: #f5efe6;
+      --text-muted: #b8aa99;
+      --btn-green: #16a34a;
+      --btn-green-hover: #15803d;
+      --btn-shadow: rgba(22, 163, 74, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      overflow-x: hidden;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Faixa superior igual ao modelo */
+    .top-alert-bar {
+      width: 100%;
+      background: linear-gradient(90deg, #f3e4cb 0%, #e7be84 55%, #dfaf6b 100%);
+      color: #0d0704;
+      text-align: center;
+      font-weight: 800;
+      font-size: 1.35rem;
+      letter-spacing: 0.02em;
+      padding: 13px 16px;
+      text-transform: uppercase;
+    }
+
+    .top-alert-bar span {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    /* Coluna central mais estreita, como no exemplo */
+    .container {
+      max-width: 470px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 18px 64px;
+    }
+
+    /* Aviso superior */
+    .warning-subtext {
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--text-main);
+      margin-bottom: 20px;
+      line-height: 1.35;
+    }
+
+    .warning-subtext .underline {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      font-weight: 600;
+    }
+
+    /* Barra de progresso */
+    .progress-wrapper {
+      margin-bottom: 24px;
+    }
+
+    .progress-label {
+      font-size: 0.72rem;
+      color: #d8cbb8;
+      margin-bottom: 5px;
+      text-align: left;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 22px;
+      background-color: #efece6;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-fill {
+      width: 72%;
+      height: 100%;
+      background: linear-gradient(90deg, #cfa267 0%, #e9cba0 100%);
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #140c06;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    /* Headline e Subheadline */
+    .headline {
+      text-align: center;
+      font-size: 1.52rem;
+      font-weight: 800;
+      color: var(--accent-gold);
+      line-height: 1.22;
+      margin-bottom: 12px;
+    }
+
+    .subheadline {
+      text-align: center;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 22px;
+      line-height: 1.35;
+    }
+
+    /* Corpo da Copy */
+    .copy-block p {
+      font-size: 0.86rem;
+      color: #ede6dc;
+      margin-bottom: 16px;
+      line-height: 1.48;
+    }
+
+    .copy-block strong {
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .copy-block em {
+      color: #f1dec2;
+      font-style: italic;
+    }
+
+    /* Caixa de Entregáveis */
+    .deliverables-box {
+      background-color: var(--bg-box);
+      border: 1px solid var(--border-box);
+      border-radius: 10px;
+      padding: 18px 18px;
+      margin: 22px 0 20px;
+    }
+
+    .deliverables-tag {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-gold);
+      margin-bottom: 3px;
+    }
+
+    .deliverables-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 14px;
+    }
+
+    .deliverables-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .deliverables-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 0.84rem;
+      color: #ede6dc;
+      line-height: 1.42;
+    }
+
+    .check-icon {
+      color: #22c55e;
+      font-weight: 800;
+      font-size: 0.88rem;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* Frase de transição */
+    .bridge-text {
+      font-size: 0.86rem;
+      color: #ede6dc;
+      margin-bottom: 24px;
+      line-height: 1.48;
+    }
+
+    /* Bloco de Preço e CTA */
+    .offer-section {
+      text-align: center;
+    }
+
+    .old-price {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-decoration: line-through;
+      margin-bottom: 2px;
+    }
+
+    .new-price {
+      font-size: 2.15rem;
+      font-weight: 800;
+      color: var(--accent-gold-light);
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+
+    .payment-note {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .cta-button {
+      display: block;
+      width: 100%;
+      background-color: var(--btn-green);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 0.9rem;
+      letter-spacing: 0.02em;
+      padding: 15px 14px;
+      border-radius: 6px;
+      box-shadow: 0 8px 22px var(--btn-shadow);
+      transition: background-color 0.2s ease, transform 0.15s ease;
+      text-transform: uppercase;
+    }
+
+    .cta-button:hover {
+      background-color: var(--btn-green-hover);
+      transform: translateY(-1px);
+    }
+
+    .decline-link {
+      display: inline-block;
+      margin-top: 16px;
+      font-size: 0.74rem;
+      color: #a69887;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      line-height: 1.4;
+      transition: color 0.2s ease;
+    }
+
+    .decline-link:hover {
+      color: #dfd4c5;
+    }
+
+    .trust-badges {
+      margin-top: 16px;
+      font-size: 0.7rem;
+      color: #9e9080;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .footer-copy {
+      margin-top: 30px;
+      text-align: center;
+      font-size: 0.68rem;
+      color: #786c5e;
+    }
+
+    @media (max-width: 480px) {
+      .top-alert-bar {
+        font-size: 1.15rem;
+        padding: 11px 12px;
+      }
+      .container {
+        padding: 18px 16px 52px;
+      }
+      .headline {
+        font-size: 1.32rem;
+      }
+      .subheadline {
+        font-size: 0.88rem;
+      }
+      .copy-block p,
+      .bridge-text {
+        font-size: 0.85rem;
+      }
+      .new-price {
+        font-size: 1.95rem;
+      }
+      .cta-button {
+        font-size: 0.82rem;
+        padding: 14px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Faixa Superior -->
+  <div class="top-alert-bar"><span>ESPERE!</span></div>
+
+  <main class="container">
+    <!-- Aviso de Segurança -->
+    <p class="warning-subtext">
+      <span class="underline">Não feche essa página</span> enquanto liberamos o seu acesso, isso pode gerar erro na sua compra!
+    </p>
+
+    <!-- Barra de Progresso -->
+    <div class="progress-wrapper">
+      <div class="progress-label">Liberando seu acesso...</div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-bar">72%</div>
+      </div>
+    </div>
+
+    <!-- Headline Principal -->
+    <h1 class="headline">Saber desamassar é só metade do jogo</h1>
+    <p class="subheadline">E é na outra metade que a maioria trava.</p>
+
+    <!-- Copy de Conexão + Dor dos Primeiros Trabalhos -->
+    <div class="copy-block">
+      <p>Seu acesso ao Martelinho Money já está garantido. Antes de te liberar tudo, preciso te falar de uma coisa rápida.</p>
+
+      <p>Nos próximos dias, você vai aprender a tirar pequenos amassados sem precisar repintar o carro.</p>
+
+      <p>Mas se você for honesto consigo mesmo, provavelmente já passou por esta dúvida: <em>"Será que eu vou conseguir mesmo ter os meus primeiros trabalhos?"</em> ou <em>"E se eu aprender a técnica e ninguém aparecer para fazer serviço comigo?"</em></p>
+
+      <p>Esse medo é super comum — e acontece porque muita gente acha que basta saber o serviço que os clientes vão aparecer sozinhos.</p>
+
+      <p>A verdade é que saber desamassar não basta se você não souber <strong>onde procurar</strong> quem precisa do serviço, como abordar donos de carros ou lojas e o que responder no WhatsApp para fechar os primeiros orçamentos.</p>
+
+      <p>O <strong>Acelerador de Primeiros Clientes</strong> foi criado exatamente para tirar esse peso das suas costas — com um passo a passo prático para você conseguir os seus primeiros trabalhos na sua região sem depender da sorte.</p>
+    </div>
+
+    <!-- Caixa de Entregáveis -->
+    <section class="deliverables-box">
+      <span class="deliverables-tag">Acelerador de Primeiros Clientes</span>
+      <h2 class="deliverables-title">O que você vai receber</h2>
+
+      <ul class="deliverables-list">
+        <li>
+          <span class="check-icon">✓</span>
+          <span><strong>Mapa dos Primeiros Clientes:</strong> onde encontrar carros com pequenos amassados na sua região sem gastar com anúncios</span>
+        </li>
+        <li>
+          <span class="check-icon">✓</span>
+          <span><strong>Scripts Prontos para WhatsApp:</strong> mensagens de copiar e colar para abordar interessados e fechar serviços sem parecer insistente</span>
+        </li>
+        <li>
+          <span class="check-icon">✓</span>
+          <span><strong>Abordagem para Lojas de Seminovos:</strong> como falar com garagens e revendas para buscar trabalhos recorrentes</span>
+        </li>
+        <li>
+          <span class="check-icon">✓</span>
+          <span><strong>Divulgação Local no WhatsApp e Grupos:</strong> como mostrar fotos de antes e depois para gerar pedidos de orçamento</span>
+        </li>
+        <li>
+          <span class="check-icon">✓</span>
+          <span><strong>Roteiro de Ação de 7 Dias:</strong> o que fazer do dia 1 ao dia 7 para destravar os seus primeiros trabalhos e indicações</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Ponte para a Oferta -->
+    <p class="bridge-text">
+      É o complemento direto do treinamento que você acabou de garantir. Um ensina a técnica; o outro ajuda você a conseguir os primeiros trabalhos — e <strong>um único serviço pequeno já paga esse valor várias vezes</strong>.
+    </p>
+
+    <!-- Preço e Botões -->
+    <section class="offer-section">
+      <div class="old-price">De R$97,00</div>
+      <div class="new-price">R$27,00</div>
+      <div class="payment-note">pagamento único, sem mensalidade</div>
+
+      <!-- SUBSTITUA O HREF PELO LINK DE CHECKOUT DO UPSELL -->
+      <a href="https://SEU-LINK-DE-CHECKOUT-AQUI.com" id="btn-accept" class="cta-button">
+        SIM, QUERO O ACELERADOR DE PRIMEIROS CLIENTES
+      </a>
+
+      <!-- SUBSTITUA O HREF PELA PÁGINA DE OBRIGADO / ENTREGA -->
+      <a href="obrigado.html" id="btn-decline" class="decline-link">
+        Não quero ajuda com os primeiros clientes, vou tentar conseguir sozinho
+      </a>
+
+      <div class="trust-badges">
+        <span>🔒 Compra segura</span>
+        <span>·</span>
+        <span>Garantia de 7 dias</span>
+        <span>·</span>
+        <span>Acesso liberado no mesmo e-mail</span>
+      </div>
+    </section>
+
+    <footer class="footer-copy">
+      © Martelinho Money. Todos os direitos reservados.
+    </footer>
+  </main>
+
+  <!-- Script para preservar parâmetros (UTM, src, sck, etc.) nos links -->
+  <script>
+    (function () {
+      const currentParams = window.location.search;
+      if (!currentParams) return;
+
+      const links = document.querySelectorAll('#btn-accept, #btn-decline');
+      links.forEach(function (link) {
+        const href = link.getAttribute('href');
+        if (!href || href.startsWith('#')) return;
+        const separator = href.includes('?') ? '&' : '?';
+        link.setAttribute('href', href + separator + currentParams.substring(1));
+      });
+    })();
+  </script>
+</body>
+</html>
