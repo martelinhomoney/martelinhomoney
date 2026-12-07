@@ -394,16 +394,19 @@ h1.hm, h2.hm, h1:has(mark){line-height:1.28 !important}
 .player .ph p{margin:0; font-size:15px; opacity:.85}
 .vsl-cta-wrap{width:100%; max-width:420px; margin:14px auto 0}
 .vsl-cta-wrap .cta{margin-top:0}
-.resume-banner{position:absolute; inset:0; z-index:15; display:grid; place-items:center; padding:20px; background:rgba(14,18,21,.88); backdrop-filter:blur(4px)}
+.resume-banner{position:fixed; inset:0; z-index:50; display:grid; place-items:center; padding:20px; background:rgba(10,13,16,.88); backdrop-filter:blur(6px); animation:enter .2s ease-out both}
 .resume-banner[hidden]{display:none}
-.resume-card{width:100%; max-width:320px; padding:20px 18px; border-radius:14px; background:var(--surface); border:1px solid var(--gold); text-align:center; box-shadow:0 16px 40px rgba(0,0,0,.5)}
-.resume-card .kicker{margin-bottom:6px}
-.resume-card h2{margin:0 0 8px; font-family:var(--display); font-weight:800; font-size:28px; text-transform:uppercase; line-height:1.05}
-.resume-card p{margin:0 0 16px; color:var(--muted); font-size:15px}
+.resume-card{width:100%; max-width:360px; padding:24px 20px; border-radius:16px; background:var(--surface); border:2px solid var(--gold); text-align:center; box-shadow:0 20px 50px rgba(0,0,0,.65)}
+.resume-card .kicker{margin-bottom:8px; font-size:14px}
+.resume-card h2{margin:0 0 10px; font-family:var(--display); font-weight:800; font-size:30px; text-transform:uppercase; line-height:1.02}
+.resume-card p{margin:0 0 18px; color:var(--muted); font-size:16px; line-height:1.4}
+.resume-card p strong{color:var(--ink)}
 .resume-actions{display:grid; gap:10px}
-.resume-btn{width:100%; min-height:48px; padding:10px 14px; border:0; border-radius:10px; font-family:var(--display); font-weight:800; font-size:20px; letter-spacing:.04em; text-transform:uppercase; cursor:pointer}
-.resume-btn.primary{background:var(--gold); color:var(--on-gold); box-shadow:0 3px 0 var(--gold-press)}
-.resume-btn.ghost{background:var(--trk); color:var(--ink); border:1px solid var(--line)}
+.resume-btn{width:100%; min-height:54px; padding:12px 16px; border:0; border-radius:10px; font-family:var(--display); font-weight:800; font-size:21px; letter-spacing:.04em; text-transform:uppercase; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px}
+.resume-btn.primary{background:var(--gold); color:var(--on-gold); box-shadow:0 4px 0 var(--gold-press)}
+.resume-btn.primary:active{transform:translateY(2px); box-shadow:0 1px 0 var(--gold-press)}
+.resume-btn.ghost{background:transparent; color:var(--muted); border:1px solid var(--line); font-size:16px; min-height:44px}
+.resume-btn.ghost:hover{color:var(--ink); border-color:var(--muted)}
 
 .legal{max-width:480px; margin:0 auto; padding-block:6px 28px; font-size:12px; line-height:1.4; color:var(--muted); text-align:center; opacity:.8}
 .toast{position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); max-width:min(440px, calc(100% - 32px)); background:var(--ink); color:var(--bg); padding:12px 16px; border-radius:10px; font-size:15px; font-weight:600; z-index:20}
@@ -828,19 +831,19 @@ const screens = [
       '<h1 class="t" tabindex="-1" style="text-align:center">Dá o play e assista até o final.</h1>' +
       '<div class="player" id="player">' +
         '<div class="ph"><span class="playbtn">' + ICON.play + '</span><p>O vídeo da VSL entra aqui</p></div>' +
-        '<div class="resume-banner" id="vsl-resume" hidden>' +
-          '<div class="resume-card" role="dialog" aria-modal="true" aria-labelledby="resume-title">' +
-            '<div class="kicker">Aula pausada</div>' +
-            '<h2 id="resume-title">Continuar de onde parei?</h2>' +
-            '<p id="resume-desc">Você parou em 0:00. Quer continuar de onde parou?</p>' +
-            '<div class="resume-actions">' +
-              '<button type="button" class="resume-btn primary" id="resume-yes">Continuar de onde parei</button>' +
-              '<button type="button" class="resume-btn ghost" id="resume-restart">Começar do início</button>' +
-            '</div>' +
+      '</div>' +
+      '<div class="vsl-cta-wrap"><button type="button" class="cta vsl-cta-hidden" id="buy" data-checkout-url="' + CONFIG.checkoutUrl + '" data-pl-cta data-pl-label="Oferta da aula gratuita" data-pl-vsl-cta hidden>' + CONFIG.ctaLabel + ' ' + ICON.arrow + '</button></div>' +
+      '<div class="resume-banner" id="vsl-resume" hidden>' +
+        '<div class="resume-card" role="dialog" aria-modal="true" aria-labelledby="resume-title">' +
+          '<div class="kicker">Sua aula está liberada</div>' +
+          '<h2 id="resume-title">Quer continuar a aula de onde parou?</h2>' +
+          '<p id="resume-desc">Você parou em <strong>0:00</strong>. Quer continuar daqui ou começar a aula do zero?</p>' +
+          '<div class="resume-actions">' +
+            '<button type="button" class="resume-btn primary" id="resume-yes">' + ICON.play + ' Continuar de onde parei</button>' +
+            '<button type="button" class="resume-btn ghost" id="resume-restart">Começar a aula do zero</button>' +
           '</div>' +
         '</div>' +
-      '</div>' +
-      '<div class="vsl-cta-wrap"><button type="button" class="cta vsl-cta-hidden" id="buy" data-checkout-url="' + CONFIG.checkoutUrl + '" data-pl-cta data-pl-label="Oferta da aula gratuita" data-pl-vsl-cta hidden>' + CONFIG.ctaLabel + ' ' + ICON.arrow + '</button></div></section>' }
+      '</div></section>' }
 ];
 
 /* ===== Motor ===== */
@@ -919,12 +922,12 @@ function clearVslProgress(){
 function watchVslPlayer(host, button){
   const cleanups = [];
   const boundPlayers = new WeakSet();
-  const resumeBox = host.querySelector('#vsl-resume');
-  const resumeDesc = host.querySelector('#resume-desc');
-  const resumeYes = host.querySelector('#resume-yes');
-  const resumeRestart = host.querySelector('#resume-restart');
+  const resumeBox = document.getElementById('vsl-resume');
+  const resumeDesc = document.getElementById('resume-desc');
+  const resumeYes = document.getElementById('resume-yes');
+  const resumeRestart = document.getElementById('resume-restart');
   let activePlayer = null;
-  let promptShownForSession = false;
+  let leftPage = false;
 
   const setVisible = visible => {
     button.hidden = !visible;
@@ -934,10 +937,11 @@ function watchVslPlayer(host, button){
   setVisible(false);
 
   const hideResume = () => { if(resumeBox) resumeBox.hidden = true; };
-  const showResume = (sec, msg) => {
-    if(!resumeBox || promptShownForSession || !Number.isFinite(sec) || sec < 5) return;
-    promptShownForSession = true;
-    if(resumeDesc) resumeDesc.textContent = msg || ('Você parou em ' + formatVslTime(sec) + '. Quer continuar de onde parou?');
+  const showResume = sec => {
+    if(!resumeBox || !Number.isFinite(sec) || sec < 5) return;
+    if(resumeDesc){
+      resumeDesc.innerHTML = 'Você parou em <strong>' + formatVslTime(sec) + '</strong>. Quer continuar daqui ou começar a aula do zero?';
+    }
     resumeBox.hidden = false;
   };
 
@@ -979,16 +983,12 @@ function watchVslPlayer(host, button){
       checkCta(m);
       if(m.currentTime > 0) saveVslProgress(m.currentTime, m.duration, state);
       const secNow = Math.floor(m.currentTime);
-      
-      // Garante que o envio de play/pause/ended seja sempre forçado para o painel
-      if (state !== 'playing') force = true; 
-      
+      if(state !== 'playing') force = true;
       if(!force && lastProgressSentAt >= 0 && Math.abs(secNow - lastProgressSentAt) < 1) return;
       lastProgressSentAt = secNow;
-      
-      // Avisa o tracker que o vídeo avançou (mesmo no modo economia, isso salva no cache interno)
+
       withPainelLucro(api => {
-        if (typeof api.video === 'function') {
+        if(typeof api.video === 'function'){
           api.video('vsl-principal', m.currentTime, m.duration, state);
         }
       });
@@ -1002,14 +1002,8 @@ function watchVslPlayer(host, button){
     };
     const onPause = () => {
       stopPoll();
-      const m = getMetrics();
       lastTickTime = null;
       sendVideo('pause', { force: true });
-      const t = m.currentTime;
-      if(Number.isFinite(t) && t >= 5){
-        promptShownForSession = false;
-        showResume(t, 'Você pausou em ' + formatVslTime(t) + '. Quer continuar de onde parou?');
-      }
     };
     const onEnded = () => {
       stopPoll();
@@ -1026,9 +1020,10 @@ function watchVslPlayer(host, button){
       const saved = readVslProgress();
       if(saved && saved.time >= 5 && saved.status !== 'ended'){
         try{ player.currentTime = saved.time; }catch(e){}
+        try{ if(player.pause) player.pause(); }catch(e){}
         lastTickTime = saved.time;
         checkCta({ currentTime: saved.time, duration: m.hasDuration ? m.duration : (saved.duration || 1), watchedSeconds: m.watchedSeconds });
-        showResume(saved.time, 'Você parou em ' + formatVslTime(saved.time) + '. Quer continuar de onde parou?');
+        showResume(saved.time);
       }
     };
 
@@ -1051,18 +1046,16 @@ function watchVslPlayer(host, button){
       player.removeEventListener('loaded-metadata', onLoaded);
       player.removeEventListener('loadedmetadata', onLoaded);
     });
-
   };
 
   if(resumeYes){
     const onYes = () => {
       const saved = readVslProgress();
       const t = saved && Number.isFinite(saved.time) ? saved.time : Number(activePlayer && activePlayer.currentTime);
-      promptShownForSession = true;
       hideResume();
       if(activePlayer){
         if(Number.isFinite(t) && t > 0){ try{ activePlayer.currentTime = t; }catch(e){} }
-        checkCta({ currentTime: t, duration: Number(activePlayer.duration) || 1, valid: Number.isFinite(t) });
+        checkCta({ currentTime: t, duration: Number(activePlayer.duration) || 1, watchedSeconds: 0 });
         try{ const p = activePlayer.play && activePlayer.play(); if(p && p.catch) p.catch(() => {}); }catch(e){}
       }
     };
@@ -1073,7 +1066,6 @@ function watchVslPlayer(host, button){
   if(resumeRestart){
     const onRestart = () => {
       clearVslProgress();
-      promptShownForSession = true;
       setVisible(false);
       hideResume();
       if(activePlayer){
@@ -1090,13 +1082,16 @@ function watchVslPlayer(host, button){
     const t = Number(activePlayer.currentTime);
     const d = Number(activePlayer.duration);
     if(document.hidden){
+      leftPage = true;
       if(Number.isFinite(t) && t > 0) saveVslProgress(t, d, 'pause');
-    }else{
+      try{ if(activePlayer.pause) activePlayer.pause(); }catch(e){}
+    }else if(leftPage){
+      leftPage = false;
       const saved = readVslProgress();
       const sec = (saved && saved.time >= 5) ? saved.time : t;
       if(Number.isFinite(sec) && sec >= 5){
-        promptShownForSession = false;
-        showResume(sec, 'Você saiu em ' + formatVslTime(sec) + '. Quer continuar de onde parou?');
+        try{ if(activePlayer.pause) activePlayer.pause(); }catch(e){}
+        showResume(sec);
       }
     }
   };
