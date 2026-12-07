@@ -1055,6 +1055,14 @@ function watchVslPlayer(host, button){
       hideResume();
       if(activePlayer){
         if(Number.isFinite(t) && t > 0){ try{ activePlayer.currentTime = t; }catch(e){} }
+        
+        // FORÇA O DESMUTE NO CLIQUE
+        try{ 
+          if(typeof activePlayer.unmute === 'function') activePlayer.unmute();
+          if(typeof activePlayer.volume === 'number') activePlayer.volume = 1;
+          if(activePlayer.muted !== undefined) activePlayer.muted = false;
+        }catch(e){}
+        
         checkCta({ currentTime: t, duration: Number(activePlayer.duration) || 1, watchedSeconds: 0 });
         try{ const p = activePlayer.play && activePlayer.play(); if(p && p.catch) p.catch(() => {}); }catch(e){}
       }
@@ -1070,6 +1078,14 @@ function watchVslPlayer(host, button){
       hideResume();
       if(activePlayer){
         try{ activePlayer.currentTime = 0; }catch(e){}
+        
+        // FORÇA O DESMUTE NO CLIQUE
+        try{ 
+          if(typeof activePlayer.unmute === 'function') activePlayer.unmute();
+          if(typeof activePlayer.volume === 'number') activePlayer.volume = 1;
+          if(activePlayer.muted !== undefined) activePlayer.muted = false;
+        }catch(e){}
+        
         try{ const p = activePlayer.play && activePlayer.play(); if(p && p.catch) p.catch(() => {}); }catch(e){}
       }
     };
