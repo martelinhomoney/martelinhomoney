@@ -438,6 +438,7 @@ h1.hm, h2.hm, h1:has(mark){line-height:1.28 !important}
 
 <script>
 /* ===== CONFIGURAÇÃO (edite aqui) ===== */
+const EXIT_FLOW = new URLSearchParams(location.search).get('utm_pl_flow') === 'saida_presell';
 const CONFIG = {
   vslEmbed: '<script src="https://fast.wistia.com/player.js" async><\/script><script src="https://fast.wistia.com/embed/qbq3iujt5l.js" async type="module"><\/script><style>wistia-player[media-id="qbq3iujt5l"]:not(:defined){background:center / contain no-repeat url("https://fast.wistia.com/embed/medias/qbq3iujt5l/swatch");display:block;filter:blur(5px);padding-top:176.94%}</style><wistia-player media-id="qbq3iujt5l" aspect="0.565149136577708" playsinline></wistia-player>',
  activeGateway: 'cakto', // mude para 'wiapy' quando quiser rodar na Wiapy
@@ -486,7 +487,7 @@ function recordPainelLucroAnswer(screen){
 }
 let painelLucroQuizCompleted = false;
 function completePainelLucroQuiz(){
-  if(painelLucroQuizCompleted) return;
+  if(EXIT_FLOW || painelLucroQuizCompleted) return;
   painelLucroQuizCompleted = true;
   withPainelLucro(api => api.complete());
 }
@@ -909,6 +910,7 @@ function saveVslProgress(time, duration, status){
   if(!Number.isFinite(t) || t < 0) return;
   try{
     localStorage.setItem(VSL_PROGRESS_KEY, JSON.stringify({
+      flow: EXIT_FLOW ? 'saida_presell' : 'quiz',
       time: t,
       duration: Number.isFinite(Number(duration)) ? Number(duration) : 0,
       status: status || 'playing'
@@ -1201,14 +1203,15 @@ function render(){
   $stage.innerHTML = s.html ? s.html() : qScreen(s);
   $bar.style.width = Math.round((idx + 1) / screens.length * 100) + '%';
   $barwrap.setAttribute('aria-valuenow', Math.round((idx + 1) / screens.length * 100));
-  $back.style.visibility = idx === 0 ? 'hidden' : 'visible';
+  $back.style.visibility = idx === 0 || EXIT_FLOW ? 'hidden' : 'visible';
   try{ window.scrollTo(0, 0); }catch(e){}
   const h = $stage.querySelector('h1');
   if(h){ try{ h.focus({preventScroll:true}); }catch(e){} }
   runCounts($stage);
   $stage.querySelectorAll('h1, h2').forEach(h => { if(h.querySelector('mark')) h.classList.add('hm'); });
   $stage.querySelectorAll('video').forEach(v => { v.muted = true; const p = v.play(); if(p && p.catch) p.catch(() => {}); });
-  track('QuizStep', {step:s.id, index:idx + 1});
+  if(!EXIT_FLOW) track('QuizStep', {step:s.id, index:idx + 1});
+  if(EXIT_FLOW) $barwrap.hidden = true;
 
   if(s.loader){
     analysisReady = false;
@@ -1277,7 +1280,10 @@ function render(){
       buy.dataset.checkoutUrl = CONFIG.checkoutUrl;
       buy.setAttribute('data-pl-checkout', '');
     }
-    if(player && CONFIG.vslEmbed) mountEmbed(player, CONFIG.vslEmbed);
+    if(player && CONFIG.vslEmbed) {
+      mountEmbed(player, CONFIG.vslEmbed);
+      if(EXIT_FLOW) withPainelLucro(api => api.track('DirectVslView'));
+    }
     if(player && buy) vslPlayerCleanup = watchVslPlayer(player, buy);
    if(boot){
       later(() => {
@@ -1328,6 +1334,23 @@ $stage.addEventListener('click', e => {
     if(!targetUrl){
       toast('Defina o link de checkout em CONFIG.checkoutUrl.');
     }else{
+      if(EXIT_FLOW){
+        if(buy.dataset.directNavigating === '1') return;
+        buy.dataset.directNavigating = '1';
+        const checkout = new URL(targetUrl, window.location.href);
+        for(const [key,value] of new URLSearchParams(location.search)){
+          if(/^(utm_[a-z0-9_]{1,50}|fbclid|gclid|ttclid|msclkid|src|sck|origem|ref|fbc|fbp)$/i.test(key) && value && value.length <= 500 && !checkout.searchParams.has(key)) checkout.searchParams.set(key,value);
+        }
+        checkout.searchParams.set('utm_pl_flow','saida_presell');
+        let next = checkout.toString();
+        if(window.PainelLucro && typeof window.PainelLucro.checkout === 'function'){
+          window.PainelLucro.track('DirectVslCheckout');
+          const decorated = new URL(window.PainelLucro.checkout(next), next);
+          if(decorated.origin === checkout.origin && decorated.pathname === checkout.pathname) next = decorated.toString();
+        }
+        setTimeout(() => window.location.assign(next),300);
+        return;
+      }
       // Avisa o PainelLucro que o checkout foi clicado antes de redirecionar
       withPainelLucro(api => {
         if (typeof api.checkout === 'function') {
@@ -1460,13 +1483,17 @@ $back.addEventListener('click', () => {
 })();
 
 (() => {
+  if(EXIT_FLOW){
+    const vslIdx = screens.findIndex(s => s.id === 'vsl');
+    if(vslIdx >= 0){idx = vslIdx; render(); return;}
+  }
   try{
     const saved = JSON.parse(localStorage.getItem('mm_vsl_progress_qbq3iujt5l') || 'null');
     if(saved && saved.status !== 'ended' && typeof saved.time === 'number' && saved.time >= 5){
       const vslIdx = screens.findIndex(s => s.id === 'vsl');
       if(vslIdx >= 0){
         idx = vslIdx;
-        completePainelLucroQuiz();
+        if(saved.flow !== 'saida_presell') completePainelLucroQuiz();
       }
     }
   }catch(e){}
