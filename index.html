@@ -29,6 +29,16 @@
     .cta:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gold-press)}
     footer{padding:8px 0 28px;color:var(--muted);font-size:12px;text-align:center;opacity:.8}
     :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+    .exit-offer[hidden]{display:none}
+    .exit-offer{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(3,5,6,.66);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);overscroll-behavior:contain}
+    body:has(.exit-offer:not([hidden])){overflow:hidden}
+    .exit-offer-card{position:relative;width:min(354px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:30px 18px 16px;background:#171d22;border:1px solid #77602b;border-radius:14px;box-shadow:0 12px 40px #0009;color:var(--ink);text-align:center}
+    .exit-offer h2{margin:0 18px 14px;font:800 32px/1.1 var(--display);color:var(--gold)}
+    .exit-offer p{margin:0 0 18px;font-size:17px}
+    .exit-offer a{display:block;background:var(--gold);color:#14181d;padding:12px;border-radius:8px;text-align:center;font-weight:800;text-decoration:none}
+    .exit-offer button{border:0;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
+    .exit-offer-dismiss{display:block;width:100%;margin-top:6px;padding:8px;min-height:40px}
+    .exit-offer-close{position:absolute;top:2px;right:2px;width:44px;height:44px;display:grid;place-items:center;font-size:26px;line-height:1}
   </style>
   <script async src="https://painel-lucro-ten.vercel.app/tracker.js" data-pixel-id="c914e010-7791-40ee-bd8a-2d584587eaf5" data-pl-type="quiz_vsl" data-pl-consent="auto"></script>
   <script>
@@ -39,6 +49,7 @@
       if(saved && saved.status !== 'ended' && typeof saved.time === 'number' && saved.time >= 5){
         const target = new URL('quiz.html', window.location.href);
         const params = new URLSearchParams(window.location.search);
+        if(saved.flow === 'saida_presell') params.set('utm_pl_flow','saida_presell');
         params.forEach((value, key) => {
           if(value && !target.searchParams.has(key)) target.searchParams.set(key, value);
         });
@@ -65,6 +76,16 @@
     </main>
     <footer>© 2026 MARTELINHO MONEY. Todos os direitos reservados.</footer>
   </div>
+  <div id="mm-exit-offer" class="exit-offer" hidden>
+    <section class="exit-offer-card" role="dialog" aria-modal="true" aria-labelledby="exit-offer-title" aria-describedby="exit-offer-description">
+      <button class="exit-offer-close" type="button" aria-label="Fechar" data-exit-dismiss>×</button>
+      <h2 id="exit-offer-title">Antes de ir...</h2>
+      <p id="exit-offer-description">Quer assistir direto à aula gratuita, sem responder ao quiz?</p>
+      <a href="quiz.html?utm_pl_flow=saida_presell">Assistir à aula agora</a>
+      <button class="exit-offer-dismiss" type="button" data-exit-dismiss>Não, obrigado</button>
+    </section>
+  </div>
+  <script src="exit-recovery.js" defer></script>
   <script>
   (function(){
     const link = document.querySelector('a.cta[href*="quiz.html"]');
@@ -75,7 +96,7 @@
         if (!currentParams.toString()) return;
         const targetUrl = new URL(link.getAttribute('href'), window.location.href);
         currentParams.forEach((value, key) => {
-          if (!targetUrl.searchParams.has(key)) targetUrl.searchParams.set(key, value);
+          if (key !== 'utm_pl_flow' && !targetUrl.searchParams.has(key)) targetUrl.searchParams.set(key, value);
         });
         link.setAttribute('href', targetUrl.pathname + targetUrl.search + targetUrl.hash);
       } catch (e) {}
