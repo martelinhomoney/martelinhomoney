@@ -383,6 +383,12 @@ h1.hm, h2.hm, h1:has(mark){line-height:1.28 !important}
 
 /* vsl */
 .player{position:relative; width:100%; max-width:420px; margin:0 auto; aspect-ratio:9/16; background:var(--paint); border-radius:12px; overflow:hidden; display:grid; place-items:center; color:#fff}
+.vsl-sound-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;width:max-content;max-width:calc(100% - 30px);padding:15px 18px 16px;border-radius:13px;background:rgba(0,0,0,.78);color:#fff;text-align:center;font-family:var(--body,Arial,sans-serif);line-height:1.15;box-shadow:0 4px 18px rgba(0,0,0,.22);pointer-events:none!important;user-select:none}
+.vsl-sound-hint[hidden]{display:none!important}
+.vsl-sound-hint *{pointer-events:none!important;user-select:none}
+.vsl-sound-hint span{font-size:clamp(12px,3.6vw,15px);font-weight:700}
+.vsl-sound-hint svg{display:block;width:34px;height:34px;flex:none}
+.vsl-sound-hint strong{font-size:clamp(14px,4.1vw,18px);font-weight:800;white-space:nowrap}
 .vsl-boot{position:fixed; inset:0; z-index:40; display:grid; place-items:center; padding:24px; background:var(--bg); text-align:center; transition:opacity .28s ease}
 .vsl-boot.hide{opacity:0; pointer-events:none}
 .vsl-boot-box{display:grid; justify-items:center; gap:14px; max-width:340px}
@@ -829,7 +835,6 @@ const screens = [
         '<div class="vsl-boot-s">Liberando o vídeo exclusivo pra você</div>' +
       '</div></div>' +
       '<div style="text-align:center"><span class="tag">' + ICON.play + ' Aula gratuita</span></div>' +
-      '<h1 class="t" tabindex="-1" style="text-align:center">Dá o play e assista até o final.</h1>' +
       '<div class="player" id="player">' +
         '<div class="ph"><span class="playbtn">' + ICON.play + '</span><p>O vídeo da VSL entra aqui</p></div>' +
       '</div>' +
@@ -919,6 +924,74 @@ function saveVslProgress(time, duration, status){
 }
 function clearVslProgress(){
   try{ localStorage.removeItem(VSL_PROGRESS_KEY); }catch(e){}
+}
+
+function watchVslSoundHint(host){
+  const hint = document.createElement('div');
+  hint.className = 'vsl-sound-hint';
+  hint.hidden = true;
+  hint.setAttribute('aria-hidden', 'true');
+  hint.innerHTML = '<span>Sua aula já começou</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m16 9 5 6m0-6-5 6"/></svg><strong>TOQUE PARA OUVIR</strong>';
+  host.appendChild(hint);
+
+  let player = null;
+  let inSilentMode = false;
+  let playingEvent = false;
+  let eventMuted = null;
+  let eventVolume = null;
+  const events = ['api-ready','play','pause','ended','time-update','mute-change','volume-change','silent-playback-mode-change'];
+  const update = () => {
+    let show = false;
+    if(player && !document.hidden && player.isConnected){
+      try{
+        const state = player.state;
+        const playing = typeof state === 'string'
+          ? state === 'playing'
+          : playingEvent && player.paused !== true && player.ended !== true;
+        const muted = typeof player.muted === 'boolean' ? player.muted : eventMuted;
+        const volume = typeof player.volume === 'number' ? player.volume : eventVolume;
+        show = playing && (inSilentMode || muted === true || volume === 0);
+      }catch(e){ show = false; }
+    }
+    hint.hidden = !show;
+  };
+  const onPlayerEvent = event => {
+    if(event.type === 'play') playingEvent = true;
+    if(event.type === 'pause' || event.type === 'ended') playingEvent = false;
+    const detail = event.detail || {};
+    if(event.type === 'silent-playback-mode-change' && typeof detail.isInSilentPlaybackMode === 'boolean'){
+      inSilentMode = detail.isInSilentPlaybackMode;
+    }
+    if(typeof detail.isMuted === 'boolean') eventMuted = detail.isMuted;
+    if(typeof detail.volume === 'number') eventVolume = detail.volume;
+    update();
+  };
+  const bind = () => {
+    const next = host.querySelector('wistia-player[media-id="qbq3iujt5l"]');
+    if(next !== player){
+      if(player) events.forEach(name => player.removeEventListener(name, onPlayerEvent));
+      player = next;
+      inSilentMode = false;
+      playingEvent = false;
+      eventMuted = null;
+      eventVolume = null;
+      if(player) events.forEach(name => player.addEventListener(name, onPlayerEvent));
+    }
+    update();
+  };
+  const observer = new MutationObserver(bind);
+  observer.observe(host,{childList:true});
+  bind();
+  // Fallback for delayed player initialization and browsers with intermittent volume events.
+  const poll = setInterval(update,250);
+  document.addEventListener('visibilitychange',update);
+  return () => {
+    clearInterval(poll);
+    observer.disconnect();
+    document.removeEventListener('visibilitychange',update);
+    if(player) events.forEach(name => player.removeEventListener(name,onPlayerEvent));
+    hint.remove();
+  };
 }
 
 function watchVslPlayer(host, button){
@@ -1121,6 +1194,7 @@ function watchVslPlayer(host, button){
   observer.observe(host, {childList:true, subtree:true});
   bindPlayers();
   cleanups.push(() => observer.disconnect());
+  cleanups.push(watchVslSoundHint(host));
   return () => cleanups.forEach(cleanup => cleanup());
 }
 
