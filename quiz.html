@@ -446,7 +446,7 @@ h1.hm, h2.hm, h1:has(mark){line-height:1.28 !important}
 /* ===== CONFIGURAÇÃO (edite aqui) ===== */
 const EXIT_FLOW = new URLSearchParams(location.search).get('utm_pl_flow') === 'saida_presell';
 const CONFIG = {
-  vslEmbed: '<script src="https://fast.wistia.com/player.js" async><\/script><script src="https://fast.wistia.com/embed/qbq3iujt5l.js" async type="module"><\/script><style>wistia-player[media-id="qbq3iujt5l"]:not(:defined){background:center / contain no-repeat url("https://fast.wistia.com/embed/medias/qbq3iujt5l/swatch");display:block;filter:blur(5px);padding-top:176.94%}</style><wistia-player media-id="qbq3iujt5l" aspect="0.565149136577708" playsinline></wistia-player>',
+  vslEmbed: '<script src="https://fast.wistia.com/player.js" async><\/script><script src="https://fast.wistia.com/embed/cc6mpqnbe5.js" async type="module"><\/script><style>wistia-player[media-id="cc6mpqnbe5"]:not(:defined){background:center / contain no-repeat url("https://fast.wistia.com/embed/medias/cc6mpqnbe5/swatch");display:block;filter:blur(5px);padding-top:176.94%}</style><wistia-player media-id="cc6mpqnbe5" aspect="0.565149136577708" playsinline></wistia-player>',
  activeGateway: 'cakto', // mude para 'wiapy' quando quiser rodar na Wiapy
  checkouts: {
    cakto: 'https://pay.cakto.com.br/hgef3ys_1362208',
@@ -899,7 +899,7 @@ function mountEmbed(el, html){
   });
 }
 
-const VSL_PROGRESS_KEY = 'mm_vsl_progress_qbq3iujt5l';
+const VSL_PROGRESS_KEY = 'mm_vsl_progress_cc6mpqnbe5';
 function formatVslTime(sec){
   const s = Math.max(0, Math.floor(Number(sec) || 0));
   return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
@@ -967,7 +967,7 @@ function watchVslSoundHint(host){
     update();
   };
   const bind = () => {
-    const next = host.querySelector('wistia-player[media-id="qbq3iujt5l"]');
+    const next = host.querySelector('wistia-player[media-id="cc6mpqnbe5"]');
     if(next !== player){
       if(player) events.forEach(name => player.removeEventListener(name, onPlayerEvent));
       player = next;
@@ -1562,7 +1562,7 @@ $back.addEventListener('click', () => {
     if(vslIdx >= 0){idx = vslIdx; render(); return;}
   }
   try{
-    const saved = JSON.parse(localStorage.getItem('mm_vsl_progress_qbq3iujt5l') || 'null');
+    const saved = JSON.parse(localStorage.getItem('mm_vsl_progress_cc6mpqnbe5') || 'null');
     if(saved && saved.status !== 'ended' && typeof saved.time === 'number' && saved.time >= 5){
       const vslIdx = screens.findIndex(s => s.id === 'vsl');
       if(vslIdx >= 0){
